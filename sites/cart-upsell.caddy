@@ -1,0 +1,5 @@
+# Sweans Cart Upsell (Shopify app, /opt/sweans-cart-upsell). Its app joins "edge" as sweans-cart-upsell.
+upsell.sweans.com, srv2201752.hstgr.cloud {
+	encode gzip
+	reverse_proxy sweans-cart-upsell:3000
+}
