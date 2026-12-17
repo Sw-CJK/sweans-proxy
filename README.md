@@ -18,29 +18,33 @@ visitor ─https─▶ sweans-proxy (Caddy :80/:443)
 
 The config is baked into the image and validated at build time, so a typo fails the build and never takes the live sites down.
 
-## Why it is not deployed with "Compose from URL"
+## Public now, private later
 
-This repo is private. Docker Manager always clones with the VPS key `/root/.ssh/id_ed25519`, which is already the deploy key of `sweans-merge-future-leads`, and GitHub allows a deploy key on one repo only. So the VPS has a second key just for this repo (`/root/.ssh/sweans_proxy`, read-only deploy key here), used through the SSH alias `github-sweans-proxy`, and the proxy runs from its clone in `/opt/sweans-proxy`.
+The repo is **public for now** (it holds only domain names and routing, never passwords, tokens or keys), so the VPS clones it over HTTPS with no key. It runs from its clone in `/opt/sweans-proxy` rather than from Docker Manager's "Compose from URL", so that making it private later only needs a key, not a redeploy.
 
 ## First deployment
 
 VPS terminal:
 
 ```bash
-# 1. The shared network
 docker network inspect edge >/dev/null 2>&1 || docker network create edge
-
-# 2. A key for this repo only (add the printed public key to GitHub → this repo → Settings → Deploy keys, read-only)
-[ -f ~/.ssh/sweans_proxy ] || ssh-keygen -t ed25519 -N "" -C "sweans-proxy-vps" -f ~/.ssh/sweans_proxy
-grep -q 'Host github-sweans-proxy' ~/.ssh/config 2>/dev/null || printf '\nHost github-sweans-proxy\n  HostName github.com\n  User git\n  IdentityFile ~/.ssh/sweans_proxy\n  IdentitiesOnly yes\n' >> ~/.ssh/config
-cat ~/.ssh/sweans_proxy.pub
-
-# 3. After the key is added on GitHub:
-git clone git@github-sweans-proxy:Sw-CJK/sweans-proxy.git /opt/sweans-proxy
+git clone https://github.com/Sw-CJK/sweans-proxy.git /opt/sweans-proxy
 ```
 
-4. Ports 80/443 must be free: move cart-upsell off its own Caddy first (see "Moving off cart-upsell's Caddy").
-5. Start it: `cd /opt/sweans-proxy && docker compose up -d --build`
+Then move cart-upsell off its own Caddy (below): that also starts the proxy, since ports 80/443 must be free first.
+
+## Making the repo private later
+
+Docker Manager clones with `/root/.ssh/id_ed25519`, which is already the deploy key of `sweans-merge-future-leads`, and GitHub allows a deploy key on one repo only. So the proxy gets its own key and SSH alias. **Before** switching the repo to private:
+
+```bash
+[ -f ~/.ssh/sweans_proxy ] || ssh-keygen -t ed25519 -N "" -C "sweans-proxy-vps" -f ~/.ssh/sweans_proxy
+grep -q 'Host github-sweans-proxy' ~/.ssh/config 2>/dev/null || printf '\nHost github-sweans-proxy\n  HostName github.com\n  User git\n  IdentityFile ~/.ssh/sweans_proxy\n  IdentitiesOnly yes\n' >> ~/.ssh/config
+cat ~/.ssh/sweans_proxy.pub    # add on GitHub: this repo → Settings → Deploy keys (read-only)
+cd /opt/sweans-proxy && git remote set-url origin git@github-sweans-proxy:Sw-CJK/sweans-proxy.git && git pull
+```
+
+When `git pull` works over the new key, switch the repo to private on GitHub. Nothing on the VPS needs restarting.
 
 ## Updating (after any change to this repo)
 
