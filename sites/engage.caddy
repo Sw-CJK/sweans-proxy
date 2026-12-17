@@ -1,0 +1,5 @@
+# MERGE FUTURE lead app (repo Sw-CJK/sweans-merge-future-leads, application sweans-engage)
+engage.sweans.com {
+	encode zstd gzip
+	reverse_proxy sweans-engage:8080
+}

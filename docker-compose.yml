@@ -1,0 +1,24 @@
+# sweans-proxy: the only thing on ports 80/443. Every app joins the "edge" network
+# under its own name and gets a file in sites/. Created once on the VPS:
+#   docker network create edge
+services:
+  caddy:
+    build: .
+    image: sweans-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"     # HTTP/3
+    volumes:
+      - caddy-data:/data       # certificates: keep this volume
+      - caddy-config:/config
+    networks: [edge]
+
+networks:
+  edge:
+    external: true
+
+volumes:
+  caddy-data:
+  caddy-config:

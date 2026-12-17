@@ -1,0 +1,3 @@
+# Shared Caddy for the Sweans VPS. Each app has its own file in sites/.
+# Caddy gets and renews every site's HTTPS certificate by itself.
+import /etc/caddy/sites/*.caddy
